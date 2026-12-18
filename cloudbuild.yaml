@@ -70,8 +70,8 @@ steps:
       - "--max-instances=3"
       - "--cpu-throttling"
       - "--cpu-boost"
-      - "--startup-probe=httpGet.port=8080,httpGet.path=/healthz,periodSeconds=10,failureThreshold=3"
-      - "--set-env-vars=KAGAZSETU_MODE=gcp,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${_REGION},GOOGLE_GENAI_USE_ENTERPRISE=true,GCS_STAGING_BUCKET=kagazsetu-staging-${PROJECT_ID},GEMINI_MODEL_PRIMARY=gemini-4-hydrogen,GEMINI_MODEL_LITE=gemini-3.5-flash-lite,STT_ENABLE_CHIRP3=true,STT_LOCATION=${_REGION}"
+      - "--startup-probe=httpGet.port=8080,httpGet.path=/health,periodSeconds=10,failureThreshold=3"
+      - "--set-env-vars=KAGAZSETU_MODE=gcp,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${_REGION},GEMINI_LOCATION=global,GOOGLE_GENAI_USE_ENTERPRISE=true,GCS_STAGING_BUCKET=kagazsetu-staging-${PROJECT_ID},GEMINI_MODEL_PRIMARY=gemini-4-hydrogen,GEMINI_MODEL_LITE=gemini-3.5-flash-lite,STT_ENABLE_CHIRP3=true,STT_LOCATION=${_REGION}"
       - "--set-secrets=OPERATOR_TOKEN=kagazsetu-operator-token:latest"
       - "--quiet"
 

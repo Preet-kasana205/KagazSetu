@@ -16,12 +16,12 @@ _RAW_CARD_LEAK_RE = re.compile(r"\b(?:\d{4}[\s\-]?){3}\d{4}\b")
 def verify(base_url: str) -> None:
     base = base_url.rstrip("/")
     with httpx.Client(base_url=base, timeout=30.0) as client:
-        # 1. Health check
-        r_hz = client.get("/healthz")
-        assert r_hz.status_code == 200, f"/healthz returned {r_hz.status_code}: {r_hz.text}"
+        # 1. Health check (/health — /healthz is reserved by Google Frontend on external Cloud Run requests)
+        r_hz = client.get("/health")
+        assert r_hz.status_code == 200, f"/health returned {r_hz.status_code}: {r_hz.text}"
         hz_json = r_hz.json()
-        assert hz_json.get("status") == "ok", f"Unexpected /healthz payload: {hz_json}"
-        print(f"[PASS] GET /healthz -> {hz_json}")
+        assert hz_json.get("status") == "ok", f"Unexpected /health payload: {hz_json}"
+        print(f"[PASS] GET /health -> {hz_json}")
 
         # 2. Mobile-first UI
         r_ui = client.get("/")
@@ -48,9 +48,10 @@ def verify(base_url: str) -> None:
         scrubbed = _ISO_TS_RE.sub("", json.dumps(demo).replace(demo_sid, ""))
         assert not _RAW_CARD_LEAK_RE.search(scrubbed), "Raw card number leaked in demo response!"
         assert not _RAW_AADHAAR_LEAK_RE.search(scrubbed), "Raw Aadhaar number leaked in demo response!"
+        engines = [d.get("extraction_engine") for d in demo.get("extracted_documents", [])]
         print(
             f"[PASS] POST /api/v1/demo -> verdict={demo['overall_verdict']}, "
-            f"hectares={demo['land_conversion']['hectares']}, zero raw PII leaks"
+            f"hectares={demo['land_conversion']['hectares']}, engines={engines}, zero raw PII leaks"
         )
 
         # 5. Guardrail: media deletion without ?confirm=true must return 400

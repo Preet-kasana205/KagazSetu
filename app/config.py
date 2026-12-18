@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     # GCP settings
     google_cloud_project: str = "geminisprint26del-4686"
     google_cloud_location: str = "asia-south1"
+    gemini_location: str = "global"
     google_genai_use_enterprise: bool = True
 
     # Current recommended Gemini models (per Google Gen AI SDK skill — never deprecated 2.x/1.x)

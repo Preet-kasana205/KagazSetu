@@ -178,3 +178,29 @@ class TestRulesEngine:
         assert land is None
         assert verdict == "READY"
         assert all(r.severity == "INFO" for r in rows)
+
+
+def test_gcp_mode_never_fabricates_demo_profile_on_gemini_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from io import BytesIO
+    from PIL import Image
+    from app.ai.extractor import DocumentExtractor
+    from app.config import Settings
+
+    buf = BytesIO()
+    Image.new("RGB", (64, 64), color=(255, 255, 255)).save(buf, format="PNG")
+    raw_png = buf.getvalue()
+
+    extractor = DocumentExtractor()
+    monkeypatch.setattr(extractor, "_settings", Settings(kagazsetu_mode="gcp"))
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("404 model not found")
+
+    monkeypatch.setattr(extractor, "_extract_with_gemini", _boom)
+
+    doc = extractor.extract("bank_passbook", "real_upload.png", raw_png, "image/png")
+    assert doc.holder_name is None
+    assert doc.needs_human_review is True
+    assert doc.extraction_engine == "gemini_error"
+    assert doc.extraction_error is not None and "404" in doc.extraction_error
+    assert "Ram" not in (doc.holder_name or "")

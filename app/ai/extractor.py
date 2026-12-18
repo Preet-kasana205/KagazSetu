@@ -143,21 +143,43 @@ class DocumentExtractor:
         mime_type: str = "image/png",
     ) -> ExtractedDocument:
         """Extract masked structured fields from an uploaded document image."""
+        last_exc: Exception | None = None
         if self._settings.kagazsetu_mode == "gcp":
             try:
                 return self._extract_with_gemini(doc_type, filename, image_bytes, mime_type)
             except Exception as exc:
-                logger.warning("Gemini extraction failed for %s (%s); checking fallback", doc_type, exc)
+                last_exc = exc
+                logger.warning("Gemini extraction failed for %s (%s)", doc_type, exc)
+
+            # In GCP mode, ONLY allow embedded synthetic demo PNG metadata (never fabricate Ram Kumar Yadav for real uploads!)
+            embedded = _read_embedded_demo_metadata(image_bytes)
+            if embedded:
+                embedded["doc_type"] = doc_type
+                embedded["filename"] = filename
+                embedded["extraction_engine"] = "demo_metadata_fallback"
+                embedded["extraction_error"] = redact_pii_text(str(last_exc))[:240] if last_exc else None
+                return _post_process_and_redact(ExtractedDocument(**embedded))
+
+            return ExtractedDocument(
+                doc_type=doc_type,
+                filename=filename,
+                confidence=0.0,
+                needs_human_review=True,
+                extraction_engine="gemini_error",
+                extraction_error=redact_pii_text(str(last_exc))[:240] if last_exc else "Gemini extraction failed",
+            )
 
         # Offline/local mode: read synthetic metadata if present, otherwise use matching demo profile
         embedded = _read_embedded_demo_metadata(image_bytes)
         if embedded:
             embedded["doc_type"] = doc_type
             embedded["filename"] = filename
+            embedded.setdefault("extraction_engine", "local_mock")
             return _post_process_and_redact(ExtractedDocument(**embedded))
 
         profile = dict(DEMO_PROFILES[doc_type])
         profile["filename"] = filename
+        profile["extraction_engine"] = "local_mock"
         return _post_process_and_redact(ExtractedDocument(**profile))
 
     def _extract_with_gemini(
@@ -171,11 +193,6 @@ class DocumentExtractor:
         from google import genai
         from google.genai import types
 
-        client = genai.Client(
-            enterprise=self._settings.google_genai_use_enterprise,
-            project=self._settings.google_cloud_project,
-            location=self._settings.google_cloud_location,
-        )
         prompt = (
             f"Extract fields from this Indian welfare document image. Expected doc_type='{doc_type}', "
             f"filename='{filename}'. For bank_passbook, set dbt_seeding_hint='RISK_DETECTED' if the IFSC "
@@ -183,26 +200,55 @@ class DocumentExtractor:
             "'LIKELY_SEEDED' only if the passbook explicitly states DBT/NPCI seeded, else 'UNCONFIRMED'. "
             "For khatauni, copy the exact regional land area string into land_area_raw (e.g., '2 Bigha 5 Biswa')."
         )
-        response = client.models.generate_content(
-            model=self._settings.gemini_model_primary,
-            contents=[
-                prompt,
-                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-            ],
-            config=types.GenerateContentConfig(
-                system_instruction=_EXTRACTION_SYSTEM_PROMPT,
-                response_mime_type="application/json",
-                response_schema=ExtractedDocument,
-                temperature=0.0,
-            ),
-        )
-        if response.parsed is not None and isinstance(response.parsed, ExtractedDocument):
-            doc = response.parsed
-            doc.doc_type = doc_type
-            doc.filename = filename
-            return _post_process_and_redact(doc)
 
-        raw_json = json.loads(response.text)
-        raw_json["doc_type"] = doc_type
-        raw_json["filename"] = filename
-        return _post_process_and_redact(ExtractedDocument(**raw_json))
+        candidates: list[tuple[str, str]] = [
+            (self._settings.gemini_model_primary, self._settings.gemini_location),
+            (self._settings.gemini_model_lite, self._settings.gemini_location),
+            (self._settings.gemini_model_primary, self._settings.google_cloud_location),
+        ]
+        # Deduplicate while preserving order
+        seen: set[tuple[str, str]] = set()
+        unique_candidates = []
+        for item in candidates:
+            if item not in seen:
+                seen.add(item)
+                unique_candidates.append(item)
+
+        last_exc: Exception | None = None
+        for model_name, loc in unique_candidates:
+            try:
+                client = genai.Client(
+                    enterprise=self._settings.google_genai_use_enterprise,
+                    project=self._settings.google_cloud_project,
+                    location=loc,
+                )
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=[
+                        prompt,
+                        types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                    ],
+                    config=types.GenerateContentConfig(
+                        system_instruction=_EXTRACTION_SYSTEM_PROMPT,
+                        response_mime_type="application/json",
+                        response_schema=ExtractedDocument,
+                        temperature=0.0,
+                    ),
+                )
+                if response.parsed is not None and isinstance(response.parsed, ExtractedDocument):
+                    doc = response.parsed
+                else:
+                    raw_json = json.loads(response.text)
+                    doc = ExtractedDocument(**raw_json)
+
+                doc.doc_type = doc_type
+                doc.filename = filename
+                doc.extraction_engine = f"gemini:{model_name}@{loc}"
+                doc.extraction_error = None
+                return _post_process_and_redact(doc)
+            except Exception as exc:
+                last_exc = exc
+                logger.warning("Gemini candidate %s@%s failed for %s: %s", model_name, loc, doc_type, exc)
+
+        assert last_exc is not None
+        raise last_exc

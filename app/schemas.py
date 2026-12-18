@@ -65,6 +65,8 @@ class ExtractedDocument(BaseModel):
     confidence: float = Field(default=0.9, ge=0.0, le=1.0)
     needs_human_review: bool = False
     injection_warning: bool = False
+    extraction_engine: str = "local_mock"
+    extraction_error: str | None = None
 
     @field_validator("aadhaar_masked")
     @classmethod

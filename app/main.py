@@ -104,14 +104,16 @@ async def serve_ui() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/health")
 @app.get("/healthz")
-async def healthz() -> dict[str, str]:
+async def health() -> dict[str, str]:
     return {
         "status": "ok",
         "service": settings.app_name,
         "version": settings.app_version,
         "mode": settings.kagazsetu_mode,
         "region": settings.google_cloud_location,
+        "gemini_location": settings.gemini_location,
         "model": settings.gemini_model_primary,
     }
 

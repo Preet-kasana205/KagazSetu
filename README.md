@@ -106,8 +106,10 @@ Run from **Google Cloud Shell** (or any authenticated bash shell with `gcloud`):
 This runs:
 1. `gcloud builds submit` → builds the container image and pushes to `asia-south1-docker.pkg.dev/geminisprint26del-4686/kagazsetu/kagazsetu-api:<tag>` (respecting `.gcloudignore`).
 2. `scripts/seed_firestore.py` → seeds `dbt_rules` and `land_units` in Firestore Native (`asia-south1`).
-3. `gcloud run deploy kagazsetu-api` → deploys to `asia-south1` with `--service-account=kagazsetu-runtime-sa@geminisprint26del-4686.iam.gserviceaccount.com`, `--no-invoker-iam-check`, `--min-instances=0`, `--max-instances=3`, `--cpu=1`, `--memory=1Gi`, `--cpu-throttling`, `--cpu-boost`, `/healthz` startup probe, and Secret Manager mount (`OPERATOR_TOKEN=kagazsetu-operator-token:latest`).
-4. Prints the public Cloud Run URL and verifies `/healthz`, `/api/v1/schemes`, `/api/v1/demo`, SSE `/api/v1/reconcile/stream`, and confirmed media purge via `scripts/verify_live.py`.
+3. `gcloud run deploy kagazsetu-api` → deploys to `asia-south1` with `--service-account=kagazsetu-runtime-sa@geminisprint26del-4686.iam.gserviceaccount.com`, `--no-invoker-iam-check`, `--min-instances=0`, `--max-instances=3`, `--cpu=1`, `--memory=1Gi`, `--cpu-throttling`, `--cpu-boost`, `/health` startup probe, `GEMINI_LOCATION=global`, and Secret Manager mount (`OPERATOR_TOKEN=kagazsetu-operator-token:latest`).
+4. Prints the public Cloud Run URL and verifies `/health` (`/healthz` is reserved by Google Frontend on external HTTPS requests), `/api/v1/schemes`, `/api/v1/demo`, SSE `/api/v1/reconcile/stream`, and confirmed media purge via `scripts/verify_live.py`.
+
+**Live Deployed URL:** `https://kagazsetu-api-drdvkk7wba-el.a.run.app/`
 
 ### 3. Run Live Verification Manually Against Any URL
 ```bash

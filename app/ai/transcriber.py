@@ -116,14 +116,14 @@ class AudioTranscriber:
         return " ".join(parts).strip(), langs[0]
 
     def _transcribe_gemini_audio(self, audio_bytes: bytes, mime_type: str) -> tuple[str, str]:
-        """Fallback: transcribe Hindi/Bhojpuri/Marathi/Tamil natively via Gemini in asia-south1."""
+        """Fallback: transcribe Hindi/Bhojpuri/Marathi/Tamil natively via Gemini."""
         from google import genai
         from google.genai import types
 
         client = genai.Client(
             enterprise=self._settings.google_genai_use_enterprise,
             project=self._settings.google_cloud_project,
-            location=self._settings.google_cloud_location,
+            location=self._settings.gemini_location,
         )
         prompt = (
             "Transcribe this Indian citizen or CSC operator voice message verbatim in its spoken language "

@@ -24,6 +24,11 @@ def test_healthz_and_ui_and_schemes() -> None:
     assert r_ui.status_code == 200
     assert "KagazSetu" in r_ui.text
 
+    r_h = client.get("/health")
+    assert r_h.status_code == 200
+    assert r_h.json()["status"] == "ok"
+    assert "gemini_location" in r_h.json()
+
     r_hz = client.get("/healthz")
     assert r_hz.status_code == 200
     assert r_hz.json()["status"] == "ok"

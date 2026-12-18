@@ -49,3 +49,10 @@
   3. Keep Cloud Logging on the `_Default` bucket (free tier 50 GiB/month) without paid custom sinks or paid logs-based metrics.
   4. Require `CONFIRM_TEARDOWN=DELETE_KAGAZSETU` in [infra/teardown.sh](infra/teardown.sh) and preserve Firestore unless `DELETE_FIRESTORE=true` is passed.
 - **Rationale:** Ensures zero regressions reach Cloud Run, prevents PII-redaction or prompt-injection regressions from deploying, stays well within the \$5/month cap, and prevents accidental data destruction.
+
+## ADR-009: Live Cloud Run Findings (`/health` vs `/healthz` and Gemini `global` Endpoint + Zero Silent Mock Fallback)
+- **Decision:**
+  1. Expose `/health` alongside `/healthz` and use `/health` for Cloud Run startup probes and external verification (`scripts/verify_live.py`).
+  2. Route Vertex AI Gemini calls (`gemini-4-hydrogen`, `gemini-3.5-flash-lite`) via `GEMINI_LOCATION=global` with fallback to `asia-south1`, while keeping Cloud Run, Firestore, GCS, and Speech-to-Text v2 in `asia-south1`.
+  3. In `KAGAZSETU_MODE=gcp`, **never** fall back to `DEMO_PROFILES` (`Ram Kumar Yadav`) if Gemini OCR fails on a real uploaded photo; return `extraction_engine="gemini_error"` with `needs_human_review=True`.
+- **Rationale:** Live verification on `https://kagazsetu-api-drdvkk7wba-el.a.run.app/` showed that Google Frontend reserves `/healthz` on external Cloud Run HTTPS traffic (returning Google's 404 page) and that `gemini-4-hydrogen` requires the `global` endpoint rather than `asia-south1`. Failing honestly instead of returning mock data prevents silent false citizen data.

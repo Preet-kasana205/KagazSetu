@@ -193,17 +193,22 @@ class KagazSetuPipeline:
                 extracted_docs.append(extracted)
 
         injection_in_docs = any(d.injection_warning for d in extracted_docs)
+        extraction_errors = [d.extraction_error for d in extracted_docs if d.extraction_error]
+        has_warning = injection_in_docs or bool(extraction_errors)
         yield (
             "trace",
             emit(
                 2,
                 "DocumentExtractorAgent",
-                "warning" if injection_in_docs else "completed",
+                "warning" if has_warning else "completed",
                 f"Extracted & masked {len(extracted_docs)} document(s): {[d.doc_type for d in extracted_docs]}."
-                + (" Suspicious instruction text found inside document — flagged for human review." if injection_in_docs else ""),
+                + (" Suspicious instruction text found inside document — flagged for human review." if injection_in_docs else "")
+                + (" Some documents could not be OCR-extracted automatically and require manual review." if extraction_errors else ""),
                 f"{len(extracted_docs)} दस्तावेज़ सफलतापूर्वक पढ़े और मास्क किए गए।",
                 {
                     "documents": [d.doc_type for d in extracted_docs],
+                    "extraction_engines": [d.extraction_engine for d in extracted_docs],
+                    "extraction_errors": extraction_errors,
                     "pii_masked": True,
                     "injection_in_docs": injection_in_docs,
                 },

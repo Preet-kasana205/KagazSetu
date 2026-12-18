@@ -43,8 +43,8 @@ gcloud run deploy "${SERVICE_NAME}" \
   --max-instances=3 \
   --cpu-throttling \
   --cpu-boost \
-  --startup-probe=httpGet.port=8080,httpGet.path=/healthz,periodSeconds=10,failureThreshold=3 \
-  --set-env-vars="KAGAZSETU_MODE=gcp,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${REGION},GOOGLE_GENAI_USE_ENTERPRISE=true,GCS_STAGING_BUCKET=kagazsetu-staging-${PROJECT_ID},GEMINI_MODEL_PRIMARY=gemini-4-hydrogen,GEMINI_MODEL_LITE=gemini-3.5-flash-lite,STT_ENABLE_CHIRP3=true,STT_LOCATION=${REGION}" \
+  --startup-probe=httpGet.port=8080,httpGet.path=/health,periodSeconds=10,failureThreshold=3 \
+  --set-env-vars="KAGAZSETU_MODE=gcp,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${REGION},GEMINI_LOCATION=global,GOOGLE_GENAI_USE_ENTERPRISE=true,GCS_STAGING_BUCKET=kagazsetu-staging-${PROJECT_ID},GEMINI_MODEL_PRIMARY=gemini-4-hydrogen,GEMINI_MODEL_LITE=gemini-3.5-flash-lite,STT_ENABLE_CHIRP3=true,STT_LOCATION=${REGION}" \
   --set-secrets="OPERATOR_TOKEN=kagazsetu-operator-token:latest" \
   --quiet
 
@@ -54,7 +54,7 @@ SERVICE_URL="$(gcloud run services describe "${SERVICE_NAME}" --region="${REGION
 echo "KagazSetu Public URL: ${SERVICE_URL}"
 
 echo "=== [5/5] Verifying live deployment ==="
-curl -fsS "${SERVICE_URL}/healthz"
+curl -fsS "${SERVICE_URL}/health"
 echo ""
 curl -fsS "${SERVICE_URL}/api/v1/schemes" >/dev/null
 echo "Schemes endpoint returned 200 OK."
@@ -67,5 +67,5 @@ fi
 
 echo "=== Deploy complete ==="
 echo "Web UI & API: ${SERVICE_URL}"
-echo "Healthcheck:  ${SERVICE_URL}/healthz"
+echo "Healthcheck:  ${SERVICE_URL}/health"
 echo "OpenAPI Docs: ${SERVICE_URL}/docs"

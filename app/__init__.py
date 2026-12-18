@@ -1,0 +1,1 @@
+"""KagazSetu application package."""

@@ -1,0 +1,80 @@
+# KagazSetu — Cloud Build CI/CD Pipeline (Test + AI Eval Gate -> Build -> Push -> Cloud Run Deploy)
+# Uses least-privilege kagazsetu-build-sa and CLOUD_LOGGING_ONLY (required with custom SA).
+
+serviceAccount: "projects/${PROJECT_ID}/serviceAccounts/kagazsetu-build-sa@${PROJECT_ID}.iam.gserviceaccount.com"
+
+substitutions:
+  _REGION: asia-south1
+  _SERVICE_NAME: kagazsetu-api
+  _AR_REPO: kagazsetu
+  _RUNTIME_SA: kagazsetu-runtime-sa
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # Step 1: Run all 29 automated pytest tests and the 18-case ADK/AI eval gate before building.
+  - id: test-and-eval
+    name: python:3.13-slim
+    env:
+      - "KAGAZSETU_MODE=local"
+      - "PYTHONPATH=."
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        pip install --no-cache-dir -r requirements.txt
+        pytest -v
+        python evals/run_evals.py
+
+  # Step 2: Build production container image tagged with commit SHA (or 'manual') and 'latest'.
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["test-and-eval"]
+    args:
+      - build
+      - -t
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}"
+      - -t
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:latest"
+      - .
+
+  # Step 3: Push tagged images to Artifact Registry in asia-south1.
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    waitFor: ["build-image"]
+    args:
+      - push
+      - "--all-tags"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}"
+
+  # Step 4: Deploy to Cloud Run with scale-to-zero, max=3 cost cap, least-privilege runtime SA, and Secret Manager mount.
+  - id: deploy-cloud-run
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    waitFor: ["push-image"]
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - "${_SERVICE_NAME}"
+      - "--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}"
+      - "--region=${_REGION}"
+      - "--project=${PROJECT_ID}"
+      - "--service-account=${_RUNTIME_SA}@${PROJECT_ID}.iam.gserviceaccount.com"
+      - "--no-invoker-iam-check"
+      - "--cpu=1"
+      - "--memory=1Gi"
+      - "--concurrency=40"
+      - "--timeout=120s"
+      - "--min-instances=0"
+      - "--max-instances=3"
+      - "--cpu-throttling"
+      - "--cpu-boost"
+      - "--startup-probe=httpGet.port=8080,httpGet.path=/healthz,periodSeconds=10,failureThreshold=3"
+      - "--set-env-vars=KAGAZSETU_MODE=gcp,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${_REGION},GOOGLE_GENAI_USE_ENTERPRISE=true,GCS_STAGING_BUCKET=kagazsetu-staging-${PROJECT_ID},GEMINI_MODEL_PRIMARY=gemini-4-hydrogen,GEMINI_MODEL_LITE=gemini-3.5-flash-lite,STT_ENABLE_CHIRP3=true,STT_LOCATION=${_REGION}"
+      - "--set-secrets=OPERATOR_TOKEN=kagazsetu-operator-token:latest"
+      - "--quiet"
+
+images:
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}"
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:latest"

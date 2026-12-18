@@ -1,0 +1,13 @@
+# KagazSetu — Exclude local dev/test artifacts from Cloud Build uploads
+.gcloudignore
+.git/
+.gitignore
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tmp_staging/
+.env
+*.log
+tests/
+evals/

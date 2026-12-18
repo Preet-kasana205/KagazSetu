@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KagazSetu | कागज़सेतु — Pre-Submission DBT Document Check</title>
+  <style>
+    :root {
+      --bg: #f6f8f5;
+      --surface: #ffffff;
+      --ink: #1b2a1f;
+      --muted: #526658;
+      --brand: #1b6b3a;
+      --brand-dark: #134d2a;
+      --accent: #d97706;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --border: #d7e2d9;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+      color: #fff;
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 0.15rem 0 0; font-size: 0.88rem; opacity: 0.92; }
+    .lang-toggle {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .container { max-width: 1080px; margin: 1.25rem auto; padding: 0 1rem 3rem; }
+    .guardrail-banner {
+      background: #eef6f0;
+      border-left: 4px solid var(--brand);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      margin-bottom: 1.1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--brand-dark); }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem; }
+    label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 0.3rem; }
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 0.6rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .upload-slot {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      background: #fbfdfb;
+    }
+    .upload-slot input { width: 100%; font-size: 0.84rem; margin-top: 0.35rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1rem; }
+    button.primary {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--brand-dark); }
+    button.secondary {
+      background: #fff;
+      color: var(--brand-dark);
+      border: 1.5px solid var(--brand);
+      padding: 0.7rem 1.1rem;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.mic-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .trace-list { list-style: none; padding: 0; margin: 0; }
+    .trace-item {
+      padding: 0.55rem 0.75rem;
+      border-left: 3px solid var(--brand);
+      background: #f9fbf9;
+      margin-bottom: 0.45rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+    }
+    .trace-item.warning { border-left-color: var(--accent); background: var(--warn-bg); }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge.BLOCKER, .badge.FIX_REQUIRED { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .badge.WARNING, .badge.HUMAN_REVIEW { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .badge.INFO, .badge.READY { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.55rem; text-align: left; vertical-align: top; }
+    th { background: #f1f6f2; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+    .tab-btn {
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f5f8f5;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    pre.doc-box {
+      white-space: pre-wrap;
+      background: #fbfcfa;
+      border: 1px solid var(--border);
+      padding: 0.9rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .hidden { display: none; }
+    @media print {
+      header button, #intakeCard, .actions, .tabs { display: none !important; }
+      .hidden-print-show { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>KagazSetu | कागज़सेतु</h1>
+      <p id="subtitle">Voice-First Pre-Submission Reconciliation for Rural Welfare &amp; DBT</p>
+    </div>
+    <button class="lang-toggle" id="langBtn" onclick="toggleLang()">हिन्दी / English</button>
+  </header>
+
+  <main class="container">
+    <div class="guardrail-banner" id="guardrailBanner">
+      <strong>Privacy &amp; Safety Guardrail:</strong> KagazSetu masks Aadhaar &amp; bank digits automatically, deletes staged uploads within 24 hours, and <strong>never</strong> auto-submits government filings or initiates payments.
+    </div>
+
+    <section class="card" id="intakeCard">
+      <h2 id="intakeHeading">1. Citizen Goal &amp; Document Upload (3–4 Photos + Voice)</h2>
+      <div class="grid-3">
+        <div>
+          <label for="scheme" id="lblScheme">Welfare Scheme (योजना)</label>
+          <select id="scheme">
+            <option value="PM-KISAN">PM-KISAN Samman Nidhi</option>
+            <option value="PM-AWAS-G">PM-AWAS Gramin (PMAY-G)</option>
+            <option value="PMFBY">PMFBY (Fasal Bima)</option>
+            <option value="PM-SURYA-GHAR">PM Surya Ghar (Muft Bijli)</option>
+          </select>
+        </div>
+        <div>
+          <label for="state" id="lblState">State (राज्य)</label>
+          <select id="state" onchange="updateDefaultDistrict()">
+            <option value="UP">Uttar Pradesh (UP)</option>
+            <option value="BR">Bihar (BR)</option>
+            <option value="MH">Maharashtra (MH)</option>
+            <option value="TN">Tamil Nadu (TN)</option>
+          </select>
+        </div>
+        <div>
+          <label for="district" id="lblDistrict">District (जिला)</label>
+          <input id="district" type="text" value="Varanasi" />
+        </div>
+      </div>
+
+      <div style="margin-top:0.85rem;">
+        <label for="goalText" id="lblGoal">Voice Goal (Hindi / Bhojpuri / Marathi / Tamil) or Typed Goal</label>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.4rem;">
+          <button type="button" class="mic-btn" id="micBtn" onclick="toggleRecording()">🎙️ Record Voice</button>
+          <input type="file" id="audioFile" accept="audio/*" style="max-width:260px;" />
+          <span id="micStatus" style="font-size:0.85rem; color:var(--muted); align-self:center;"></span>
+        </div>
+        <textarea id="goalText" rows="2" placeholder="उदाहरण: हमरा PM-KISAN खातिर कागज चेक करवावे के बा, जिला वाराणसी..."></textarea>
+      </div>
+
+      <div class="grid-2" style="margin-top:0.9rem;">
+        <div class="upload-slot">
+          <label for="docAadhaar">🪪 Aadhaar Card (आधार कार्ड)</label>
+          <input type="file" id="docAadhaar" accept="image/*" />
+        </div>
+        <div class="upload-slot">
+          <label for="docRation">🍚 Ration Card (राशन कार्ड)</label>
+          <input type="file" id="docRation" accept="image/*" />
+        </div>
+        <div class="upload-slot">
+          <label for="docBank">🏦 Bank Passbook (बैंक पासबुक)</label>
+          <input type="file" id="docBank" accept="image/*" />
+        </div>
+        <div class="upload-slot">
+          <label for="docKhatauni">🌾 Khatauni / Bhulekh (खतौनी / भूलेख)</label>
+          <input type="file" id="docKhatauni" accept="image/*" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" onclick="runReconciliation(false)" id="runBtn">🔍 Run Pre-Submission Check</button>
+        <button class="secondary" onclick="runReconciliation(true)" id="demoBtn">⚡ Run 1-Click Synthetic Demo (Zero Real PII)</button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="traceCard">
+      <h2>2. Live ADK Agent Reasoning Trace</h2>
+      <ul class="trace-list" id="traceList"></ul>
+    </section>
+
+    <section class="card hidden" id="reportCard">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:0.5rem;">
+        <h2 style="margin:0;">3. Reconciliation Report &amp; Action Kit</h2>
+        <div id="verdictBadge"></div>
+      </div>
+      <p id="rotSummary" style="margin:0.5rem 0; font-size:0.92rem;"></p>
+      <div id="landBox" class="guardrail-banner hidden"></div>
+
+      <div style="overflow-x:auto; margin:0.9rem 0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Root-of-Trust</th>
+              <th>Document Values (Masked)</th>
+              <th>Status &amp; Severity</th>
+              <th>Rule Citation &amp; Office</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('tabChecklist', this)">✅ CSC / Tehsil / Bank Checklist</button>
+        <button class="tab-btn" onclick="showTab('tabForm', this)">📝 Correction Form</button>
+        <button class="tab-btn" onclick="showTab('tabAffidavit', this)">📜 Bilingual Affidavit (HI/EN)</button>
+        <button class="tab-btn" onclick="showTab('tabJson', this)">{ } Validated JSON</button>
+      </div>
+
+      <div id="tabChecklist"></div>
+      <div id="tabForm" class="hidden"></div>
+      <div id="tabAffidavit" class="hidden"></div>
+      <div id="tabJson" class="hidden"><pre class="doc-box" id="jsonBox"></pre></div>
+
+      <div class="actions" style="border-top:1px solid var(--border); padding-top:0.85rem;">
+        <button class="secondary" onclick="window.print()">🖨️ Print Action Kit</button>
+        <button class="secondary" onclick="downloadJson()">⬇️ Download JSON Matrix</button>
+        <button class="danger" onclick="purgeMedia()">🗑️ Delete Uploaded Media Now</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let lang = "en";
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedBlob = null;
+    let latestReport = null;
+
+    const districtDefaults = { UP: "Varanasi", BR: "Patna", MH: "Nashik", TN: "Thanjavur" };
+    function updateDefaultDistrict() {
+      const st = document.getElementById("state").value;
+      document.getElementById("district").value = districtDefaults[st] || "Varanasi";
+    }
+
+    function toggleLang() {
+      lang = lang === "en" ? "hi" : "en";
+      document.getElementById("subtitle").textContent = lang === "hi"
+        ? "ग्रामीण कल्याण और DBT आवेदन से पहले वॉइस-फर्स्ट दस्तावेज़ मिलान"
+        : "Voice-First Pre-Submission Reconciliation for Rural Welfare & DBT";
+      document.getElementById("intakeHeading").textContent = lang === "hi"
+        ? "1. नागरिक का लक्ष्य और दस्तावेज़ अपलोड (3–4 फोटो + आवाज़)"
+        : "1. Citizen Goal & Document Upload (3–4 Photos + Voice)";
+      document.getElementById("runBtn").textContent = lang === "hi"
+        ? "🔍 दस्तावेज़ जाँच शुरू करें"
+        : "🔍 Run Pre-Submission Check";
+      document.getElementById("demoBtn").textContent = lang === "hi"
+        ? "⚡ 1-क्लिक डेमो चलाएँ (नकली दस्तावेज़)"
+        : "⚡ Run 1-Click Synthetic Demo (Zero Real PII)";
+    }
+
+    async function toggleRecording() {
+      const btn = document.getElementById("micBtn");
+      const status = document.getElementById("micStatus");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        btn.textContent = "🎙️ Record Voice";
+        status.textContent = "Voice clip captured.";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(recordedChunks, { type: "audio/webm" });
+          stream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start();
+        btn.textContent = "⏹️ Stop Recording";
+        status.textContent = "Recording... Speak in Hindi / Bhojpuri / Marathi / Tamil.";
+      } catch (err) {
+        status.textContent = "Mic unavailable — upload an audio clip or type your goal.";
+      }
+    }
+
+    async function compressImage(file) {
+      if (!file || !file.type.startsWith("image/")) return file;
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1280;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => resolve(new File([blob], file.name, { type: "image/jpeg" })), "image/jpeg", 0.82);
+        };
+        img.onerror = () => resolve(file);
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    async function runReconciliation(useDemo) {
+      const traceCard = document.getElementById("traceCard");
+      const traceList = document.getElementById("traceList");
+      const reportCard = document.getElementById("reportCard");
+      traceCard.classList.remove("hidden");
+      reportCard.classList.add("hidden");
+      traceList.innerHTML = "";
+
+      const form = new FormData();
+      form.append("scheme", document.getElementById("scheme").value);
+      form.append("state", document.getElementById("state").value);
+      form.append("district", document.getElementById("district").value);
+      form.append("goal_text", document.getElementById("goalText").value);
+      form.append("use_demo", useDemo ? "true" : "false");
+
+      if (!useDemo) {
+        const audioInput = document.getElementById("audioFile").files[0];
+        if (recordedBlob) form.append("audio", recordedBlob, "voice.webm");
+        else if (audioInput) form.append("audio", audioInput);
+
+        const slots = [
+          ["aadhaar", "docAadhaar"],
+          ["ration_card", "docRation"],
+          ["bank_passbook", "docBank"],
+          ["khatauni", "docKhatauni"],
+        ];
+        for (const [field, id] of slots) {
+          const f = document.getElementById(id).files[0];
+          if (f) form.append(field, await compressImage(f));
+        }
+      }
+
+      const resp = await fetch("/api/v1/reconcile/stream", { method: "POST", body: form });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+        alert("Error: " + (err.detail || resp.statusText));
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop();
+        for (const raw of events) {
+          const lines = raw.split("\n");
+          let evType = "message", evData = "";
+          for (const line of lines) {
+            if (line.startsWith("event:")) evType = line.slice(6).trim();
+            if (line.startsWith("data:")) evData += line.slice(5).trim();
+          }
+          if (!evData) continue;
+          const parsed = JSON.parse(evData);
+          if (evType === "trace") {
+            const li = document.createElement("li");
+            li.className = "trace-item " + (parsed.status === "warning" ? "warning" : "");
+            const msg = lang === "hi" ? parsed.message_hi : parsed.message_en;
+            li.innerHTML = `<strong>Step ${parsed.step} [${parsed.agent}]</strong> — ${escapeHtml(msg)}`;
+            traceList.appendChild(li);
+          } else if (evType === "report") {
+            latestReport = parsed;
+            renderReport(parsed);
+          }
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function renderReport(r) {
+      document.getElementById("reportCard").classList.remove("hidden");
+      document.getElementById("verdictBadge").innerHTML =
+        `<span class="badge ${r.overall_verdict}">${r.overall_verdict} (${r.blocker_count} Blocker / ${r.warning_count} Warning)</span>`;
+      document.getElementById("rotSummary").innerHTML =
+        `<strong>Root-of-Trust:</strong> <code>${escapeHtml(r.root_of_trust_doc)}</code> — ${escapeHtml(r.root_of_trust_rationale)}<br/>` +
+        `<strong>Session:</strong> <code>${escapeHtml(r.session_id)}</code> | <strong>Transcript:</strong> ${escapeHtml(r.voice_goal.raw_transcript_redacted)}`;
+
+      const landBox = document.getElementById("landBox");
+      if (r.land_conversion) {
+        landBox.classList.remove("hidden");
+        landBox.innerHTML = `<strong>🌾 Land Unit Conversion (${escapeHtml(r.state)} / ${escapeHtml(r.district)}):</strong> ` +
+          `${escapeHtml(r.land_conversion.conversion_formula)} — <em>${escapeHtml(r.land_conversion.scheme_threshold_check)}</em>`;
+      } else {
+        landBox.classList.add("hidden");
+      }
+
+      const tbody = document.getElementById("matrixBody");
+      tbody.innerHTML = r.comparison_matrix.map(row => `
+        <tr>
+          <td><strong>${escapeHtml(row.field_name)}</strong></td>
+          <td>${escapeHtml(row.root_of_trust_value || "—")}</td>
+          <td>${Object.entries(row.values_by_doc).map(([k,v]) => `<div><code>${escapeHtml(k)}</code>: ${escapeHtml(v || "—")}</div>`).join("")}</td>
+          <td><span class="badge ${row.severity}">${row.severity}</span><br/><small>${escapeHtml(row.status)}${row.phonetic_similarity != null ? " (" + Math.round(row.phonetic_similarity*100) + "%)" : ""}</small></td>
+          <td><div><strong>${escapeHtml(row.rule_id)}</strong> — ${escapeHtml(row.recommended_office)}</div>
+              <small>${escapeHtml(lang === "hi" ? row.explanation_hi : row.explanation_en)}</small><br/>
+              <small style="color:var(--muted);">Citation: ${escapeHtml(row.rule_citation)}</small></td>
+        </tr>
+      `).join("");
+
+      const checklistHtml =
+        `<p style="font-size:0.86rem; color:var(--muted);">${escapeHtml(r.artifacts.human_approval_notice)}</p>` +
+        r.artifacts.action_checklist.map(item => `
+          <div class="trace-item">
+            <strong>[${item.priority}] ${escapeHtml(item.office)}</strong> (${escapeHtml(item.rule_id)}):<br/>
+            ${escapeHtml(lang === "hi" ? item.action_hi : item.action_en)}<br/>
+            <small>Carry: ${item.documents_to_carry.map(escapeHtml).join(", ")}</small>
+          </div>
+        `).join("") +
+        `<h3>NPCI / DBT Bank Seeding Verification Steps</h3><ul>` +
+        r.artifacts.npci_verification_steps.map(s => `<li>${escapeHtml(s)}</li>`).join("") + `</ul>`;
+      document.getElementById("tabChecklist").innerHTML = checklistHtml;
+
+      const formHtml = r.artifacts.correction_form.length === 0
+        ? "<p>No document corrections required.</p>"
+        : `<table><thead><tr><th>Target Doc</th><th>Field</th><th>Current</th><th>Corrected (from Root-of-Trust)</th><th>Office</th></tr></thead><tbody>` +
+          r.artifacts.correction_form.map(f => `
+            <tr><td>${escapeHtml(f.target_document)}</td><td>${escapeHtml(f.field_to_correct)}</td>
+            <td>${escapeHtml(f.current_value)}</td><td><strong>${escapeHtml(f.corrected_value_from_rot)}</strong></td>
+            <td>${escapeHtml(f.office)}</td></tr>
+          `).join("") + `</tbody></table>`;
+      document.getElementById("tabForm").innerHTML = formHtml;
+
+      document.getElementById("tabAffidavit").innerHTML =
+        `<h3>English Draft</h3><pre class="doc-box">${escapeHtml(r.artifacts.bilingual_affidavit_en)}</pre>` +
+        `<h3>हिन्दी प्रारूप</h3><pre class="doc-box">${escapeHtml(r.artifacts.bilingual_affidavit_hi)}</pre>`;
+
+      document.getElementById("jsonBox").textContent = JSON.stringify(r, null, 2);
+    }
+
+    function showTab(id, btn) {
+      ["tabChecklist", "tabForm", "tabAffidavit", "tabJson"].forEach(t => {
+        document.getElementById(t).classList.toggle("hidden", t !== id);
+      });
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function downloadJson() {
+      if (!latestReport) return;
+      const blob = new Blob([JSON.stringify(latestReport, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `kagazsetu-${latestReport.session_id}.json`;
+      a.click();
+    }
+
+    async function purgeMedia() {
+      if (!latestReport) return;
+      if (!confirm("Permanently delete uploaded document photos & audio for this session?")) return;
+      const res = await fetch(`/api/v1/reconcile/${latestReport.session_id}/media?confirm=true`, { method: "DELETE" });
+      const data = await res.json();
+      alert(`Deleted ${data.deleted_files} staged file(s).`);
+    }
+  </script>
+</body>
+</html>
